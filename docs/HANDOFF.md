@@ -47,3 +47,11 @@ Top 100 榜 #090「2D 室內平面圖與家具擺放」（對標 RoomSketcher / 
 
 - 面積讀數目前採外牆包圍盒估算（適合標準矩形空間），L 型或複雜多邊形房間尚未實作多邊形閉合面積偵測。
 - Beta 轉正前可依 `PERSONA-QA.md` 執行 5 角色黑盒假人驗貨並補齊非中英 15 語系的全量家具細項翻譯。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:13:08.537Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/room-floorplan（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/room-floorplan/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs room-floorplan --sync --queue` 投遞至 `webApps` 待合批收錄。
