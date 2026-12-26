@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Room Floorplan — draw walls on a crisp grid, drag proportional furniture with free custom sizes, mark walkway clearances, and export clean PNG plans offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Room Floorplan">
+  <meta property="og:description" content="Room Floorplan — draw walls on a crisp grid, drag proportional furniture with free custom sizes, mark walkway clearances, and export clean PNG plans offline.">
+  <title>Room Floorplan</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./furniture.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Room Floorplan</strong>
+        <div class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="dot" aria-hidden="true">·</small>
+          <small class="byline">by TaiOne</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="studio">
+      <aside id="catalogPanel" class="panel catalog-panel" aria-label="Furniture catalog">
+        <div class="panel-head">
+          <h2 data-text="catalogTitle">Furniture</h2>
+          <button id="closeCatalog" type="button" class="icon-btn mobile-only" aria-label="Close">×</button>
+        </div>
+        <div class="preset-row">
+          <select id="presetSelect" aria-label="Layout preset">
+            <option value="studio" data-text="presetStudio">Studio (1BR)</option>
+            <option value="bedroom" data-text="presetBedroom">Bedroom</option>
+            <option value="blank" data-text="presetBlank">Blank Room</option>
+          </select>
+          <button id="applyPreset" type="button" class="btn-soft" data-text="loadPreset">Load</button>
+        </div>
+        <div id="catalogCats" class="cat-tabs" role="tablist"></div>
+        <div id="catalogGrid" class="catalog-grid"></div>
+      </aside>
+
+      <section class="stage" aria-label="Floorplan canvas">
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="board" tabindex="0" aria-label="Interactive 2D floorplan drafting canvas"></canvas>
+          <div class="stage-hud-top">
+            <div id="areaReadout" class="hud-pill area-pill" dir="ltr">0.0 m²</div>
+            <div id="hintBadge" class="hud-pill hint-pill" hidden></div>
+          </div>
+          <div class="stage-hud-zoom" dir="ltr">
+            <button id="zoomOut" type="button" class="hud-btn" aria-label="Zoom out">−</button>
+            <button id="zoomLabel" type="button" class="hud-btn zoom-pct" aria-label="Fit to screen">100%</button>
+            <button id="zoomIn" type="button" class="hud-btn" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+
+        <nav class="tool-dock" aria-label="Drafting tools">
+          <div class="tool-group">
+            <button id="toolSelect" type="button" class="tool-btn active" data-tool="select" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l6.5 16 2.2-6.2L20 11.5z"/></svg>
+              <span data-text="toolSelect">Select</span>
+            </button>
+            <button id="toolWall" type="button" class="tool-btn" data-tool="wall" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6h16"/><path d="M4 18h4M20 6v4"/></svg>
+              <span data-text="toolWall">Wall</span>
+            </button>
+            <button id="toolDoor" type="button" class="tool-btn" data-tool="door" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V5"/><path d="M6 20h13"/><path d="M6 5a13 13 0 0 1 13 13" stroke-dasharray="2.5 2.5"/></svg>
+              <span data-text="toolDoor">Door</span>
+            </button>
+            <button id="toolWindow" type="button" class="tool-btn" data-tool="window" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="10" rx="1"/><path d="M4 12h16M12 7v10"/></svg>
+              <span data-text="toolWindow">Window</span>
+            </button>
+            <button id="toolDim" type="button" class="tool-btn" data-tool="dim" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 8v8M20 8v8"/></svg>
+              <span data-text="toolDim">Measure</span>
+            </button>
+          </div>
+          <div class="tool-sep" aria-hidden="true"></div>
+          <div class="tool-group history-group">
+            <button id="btnUndo" type="button" class="tool-btn compact-btn" aria-label="Undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 5 5"/></svg>
+            </button>
+            <button id="btnRedo" type="button" class="tool-btn compact-btn" aria-label="Redo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0-5 5"/></svg>
+            </button>
+          </div>
+          <div class="tool-group mobile-drawer-group">
+            <button id="btnMobileCatalog" type="button" class="tool-btn mobile-only">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-text="addBtn">Add</span>
+            </button>
+            <button id="btnMobileInspector" type="button" class="tool-btn mobile-only">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+              <span data-text="editBtn">Edit</span>
+            </button>
+          </div>
+          <button id="btnExportPng" type="button" class="btn-primary export-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+            <span data-text="exportPng">PNG</span>
+          </button>
+        </nav>
+      </section>
+
+      <aside id="inspectorPanel" class="panel inspector-panel" aria-label="Properties and settings">
+        <div class="panel-head">
+          <h2 data-text="inspectorTitle">Inspector</h2>
+          <button id="closeInspector" type="button" class="icon-btn mobile-only" aria-label="Close">×</button>
+        </div>
+
+        <label class="field">
+          <span data-text="planName">Plan name</span>
+          <input id="planTitle" type="text" maxlength="60" placeholder="My Apartment">
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span data-text="unitLabel">Unit</span>
+            <select id="unitSelect">
+              <option value="metric" data-text="unitMetric">cm / m²</option>
+              <option value="imperial" data-text="unitImperial">in / ft²</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-text="snapLabel">Snap</span>
+            <select id="snapSelect">
+              <option value="10">10 cm</option>
+              <option value="5">5 cm</option>
+              <option value="1">1 cm</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <button id="toggleDims" type="button" class="chip-btn active" aria-pressed="true" data-text="showDims">Dimensions</button>
+          <button id="toggleLabels" type="button" class="chip-btn active" aria-pressed="true" data-text="showLabels">Labels</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div id="inspectorEmpty" class="inspector-empty" data-text="selectHint">Tap any item on the floorplan to move, resize, rotate, or label it.</div>
+
+        <div id="inspectorForm" class="inspector-form" hidden>
+          <div class="sel-type" id="selType"></div>
+          <label id="wrapLabel" class="field">
+            <span data-text="itemLabel">Label</span>
+            <input id="propLabel" type="text" maxlength="32">
+          </label>
+          <div class="grid-2">
+            <label id="wrapWidth" class="field">
+              <span id="lblWidth" data-text="widthLabel">Width</span>
+              <input id="propWidth" type="number" step="1" min="5" max="2000">
+            </label>
+            <label id="wrapDepth" class="field">
+              <span id="lblDepth" data-text="depthLabel">Depth</span>
+              <input id="propDepth" type="number" step="1" min="5" max="2000">
+            </label>
+          </div>
+          <label id="wrapAngle" class="field">
+            <span data-text="angleLabel">Rotation (°)</span>
+            <input id="propAngle" type="number" step="5" min="-360" max="360">
+          </label>
+          <div id="wrapColor" class="field">
+            <span data-text="colorLabel">Finish</span>
+            <div id="propColor" class="swatches"></div>
+          </div>
+          <div class="action-grid">
+            <button id="btnRotate90" type="button" class="btn-soft" data-text="rotate90">Rotate 90°</button>
+            <button id="btnFlip" type="button" class="btn-soft" data-text="flip">Flip</button>
+            <button id="btnDuplicate" type="button" class="btn-soft" data-text="duplicate">Duplicate</button>
+            <button id="btnLock" type="button" class="btn-soft" data-text="lock">Lock</button>
+          </div>
+          <button id="btnDelete" type="button" class="btn-danger" data-text="deleteItem">Delete</button>
+        </div>
+
+        <div class="panel-spacer"></div>
+        <div class="divider"></div>
+        <div class="backup-row">
+          <button id="btnBackupJson" type="button" class="btn-soft" data-text="backupJson">Export JSON</button>
+          <button id="btnRestoreJson" type="button" class="btn-soft" data-text="restoreJson">Import JSON</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <button id="btnClearAll" type="button" class="btn-ghost-danger" data-text="clear">Clear room</button>
+      </aside>
+    </main>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <p class="help-intro" data-text="helpIntro"></p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="room-floorplan.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=room-floorplan&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
